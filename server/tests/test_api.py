@@ -363,6 +363,50 @@ def test_bank_transfer_order_and_mark_paid(client):
     assert after_paid["stockQty"] == before - 2
 
 
+def test_admin_shortcut_serves_admin_page(client):
+    response = client.get("/admin")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+
+
+def test_security_warnings_detect_insecure_production(monkeypatch):
+    from server.config import Settings
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("SECRET_KEY", "dev-only-change-me")
+    monkeypatch.setenv("ADMIN_PASSWORD", "12345678")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "http://example.com")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "http://localhost:8000")
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+
+    cfg = Settings()
+    warnings = cfg.security_warnings()
+    assert any("SECRET_KEY" in item for item in warnings)
+    assert any("ADMIN_PASSWORD" in item for item in warnings)
+    assert any("https://" in item for item in warnings)
+    assert any("localhost" in item for item in warnings)
+    assert any("STRIPE_SECRET_KEY" in item for item in warnings)
+    assert any("SMTP_HOST" in item for item in warnings)
+
+
+def test_security_warnings_clean_for_realistic_production(monkeypatch):
+    from server.config import Settings
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("SECRET_KEY", "a-real-long-random-secret")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-admin-password-123")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://shop.example.com")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://shop.example.com")
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_example")
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+
+    cfg = Settings()
+    assert cfg.security_warnings() == []
+
+
 def test_admin_endpoints_require_login(client):
     client.post("/api/admin/logout")
     assert client.get("/api/admin/orders").status_code == 401

@@ -222,6 +222,10 @@ connections. Admin and order responses are sent with `Cache-Control: no-store`,
 and `admin.html` with `X-Robots-Tag: noindex`. HSTS is added automatically when
 `PUBLIC_BASE_URL` starts with `https://`.
 
+The server also refuses to start in production when `SECRET_KEY` is still the
+default development value, and logs warnings for missing Stripe/SMTP/HTTPS
+configuration.
+
 ## 9. Database notes
 
 - SQLite is fine for development and a small single-instance shop.

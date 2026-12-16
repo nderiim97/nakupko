@@ -200,6 +200,12 @@ Nato ročno preveri:
 - [ ] Ob menjavi domene posodobi `PUBLIC_BASE_URL`, `ALLOWED_ORIGINS`, webhook URL
       in `sitemap.xml` (statična različica za Pages)
 
+Vgrajeno v kodo:
+
+- privzeti `SECRET_KEY` v produkciji prepreči zagon strežnika (varnostna zavora)
+- ob zagonu se izpišejo opozorila za manjkajoče Stripe/SMTP/HTTPS nastavitve
+- GitHub Actions (`.github/workflows/tests.yml`) zažene `pytest` na `main` in `real-shop`
+
 Omejevanje zahtevkov (vgrajeno):
 
 - prijava skrbnika: 8 poskusov / 10 minut na IP

@@ -85,6 +85,16 @@ ORDER_STATUSES = {"new", "approved", "shipped", "cancelled"}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    warnings = settings.security_warnings()
+    if warnings:
+        level = log.error if settings.is_production else log.warning
+        for warning in warnings:
+            level("Security/config: %s", warning)
+        if settings.is_production and settings.secret_key == "dev-only-change-me":
+            raise RuntimeError(
+                "Refusing to start in production with the default SECRET_KEY. "
+                "Set a strong SECRET_KEY environment variable."
+            )
     with SessionLocal() as db:
         if db.scalar(select(func.count()).select_from(Product)) == 0:
             log.info("Prazen katalog — uvozim demo izdelke.")
@@ -134,9 +144,9 @@ async def security_headers(request: Request, call_next):
         response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
     if settings.public_base_url.startswith("https://"):
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
-    if path.startswith(("/api/admin", "/api/orders")):
+    if path.startswith(("/api/admin", "/api/orders")) or path == "/admin":
         response.headers["Cache-Control"] = "no-store"
-    if path == "/admin.html":
+    if path in {"/admin.html", "/admin"}:
         response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
     return response
 
@@ -806,6 +816,12 @@ app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 @app.get("/", include_in_schema=False)
 def index_page() -> FileResponse:
     return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_shortcut() -> FileResponse:
+    """Convenience URL; the real admin UI lives at /admin.html."""
+    return FileResponse(BASE_DIR / "admin.html")
 
 
 @app.get("/{page}.html", include_in_schema=False)
