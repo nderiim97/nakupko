@@ -1350,7 +1350,7 @@
       return (
         '<div class="admin-layout admin-layout--payments">' +
         '<section class="admin-card">' +
-        '<div class="admin-card__head"><div><h2>Stripe plačila</h2><p>Plačila s kartico potekajo prek Stripe Checkout.</p></div>' +
+        '<div class="admin-card__head"><div><h2>Stripe pla?ila</h2><p>Pla?ila s kartico potekajo prek Stripe Checkout.</p></div>' +
         '<span class="admin-status ' +
         (enabled ? "is-on" : "is-off") +
         '">' +
@@ -1358,18 +1358,30 @@
         "</span></div>" +
         '<p class="admin-note">' +
         (enabled
-          ? "Stripe je povezan na strežniku. Skrivni ključ in webhook sta shranjena samo v okoljskih spremenljivkah strežnika in nista nikoli poslana v brskalnik."
-          : "Za plačila s kartico nastavite <code>STRIPE_SECRET_KEY</code> in <code>STRIPE_WEBHOOK_SECRET</code> v okolju strežnika.") +
+          ? "Stripe je povezan na stre?niku. Skrivni klju? in webhook sta shranjena samo v okoljskih spremenljivkah stre?nika in nista nikoli poslana v brskalnik."
+          : "Za pla?ila s kartico nastavite <code>STRIPE_SECRET_KEY</code> in <code>STRIPE_WEBHOOK_SECRET</code> v okolju stre?nika.") +
         "</p>" +
         '<div class="admin-form__actions"><a class="btn btn--soft" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Odpri Stripe</a></div>' +
         "</section>" +
         '<aside class="admin-card admin-stripe-help">' +
-        '<div class="admin-card__head"><div><h2>Kako deluje</h2><p>Varno plačilo brez skrivnih ključev v brskalniku.</p></div></div>' +
+        '<div class="admin-card__head"><div><h2>Kako deluje</h2><p>Varno pla?ilo brez skrivnih klju?ev v brskalniku.</p></div></div>' +
         '<ol class="admin-steps">' +
-        '<li><span>1</span><div><strong>Stranka odda naročilo</strong><p>Strežnik znova izračuna cene in zalogo ter ustvari Stripe sejo.</p></div></li>' +
-        '<li><span>2</span><div><strong>Plačilo na Stripe</strong><p>Stranka plača na varni Stripe strani.</p></div></li>' +
-        '<li><span>3</span><div><strong>Potrditev in e-pošta</strong><p>Webhook potrdi plačilo, zmanjša zalogo in pošlje potrditveno e-pošto.</p></div></li>' +
-        "</ol></aside></div>"
+        '<li><span>1</span><div><strong>Stranka odda naro?ilo</strong><p>Stre?nik znova izra?una cene in zalogo ter ustvari Stripe sejo.</p></div></li>' +
+        '<li><span>2</span><div><strong>Pla?ilo na Stripe</strong><p>Stranka pla?a na varni Stripe strani.</p></div></li>' +
+        '<li><span>3</span><div><strong>Potrditev in e-po?ta</strong><p>Webhook potrdi pla?ilo, zmanj?a zalogo in po?lje potrditveno e-po?to.</p></div></li>' +
+        "</ol></aside>" +
+        '<section class="admin-card admin-password-card" style="grid-column:1/-1">' +
+        '<div class="admin-card__head"><div><h2>Geslo skrbnika</h2><p>Spremenite geslo za prijavo v skrbni?tvo.</p></div></div>' +
+        '<form class="admin-form" id="admin-password-form" novalidate>' +
+        '<div class="admin-form__grid">' +
+        '<div class="field"><label for="admin-current-password">Trenutno geslo</label><input id="admin-current-password" name="current_password" type="password" autocomplete="current-password" required></div>' +
+        '<div class="field"><label for="admin-new-password">Novo geslo</label><input id="admin-new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div>' +
+        '</div>' +
+        '<p class="form-error" id="admin-password-error" aria-live="polite"></p>' +
+        '<p class="admin-note" id="admin-password-note" aria-live="polite"></p>' +
+        '<div class="admin-form__actions"><button class="btn btn--primary" type="submit">Shrani novo geslo</button></div>' +
+        "</form></section>" +
+        "</div>"
       );
     }
     const settings = NK.getStripeSettings();
@@ -1445,6 +1457,35 @@
   }
 
   function bindStripeForm() {
+    const pwForm = $("#admin-password-form");
+    if (pwForm && !pwForm.dataset.bound) {
+      pwForm.dataset.bound = "true";
+      pwForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const error = $("#admin-password-error");
+        const note = $("#admin-password-note");
+        if (error) error.textContent = "";
+        if (note) note.textContent = "";
+        const current = pwForm.elements.current_password.value;
+        const next = pwForm.elements.new_password.value;
+        if (!next || next.length < 8) {
+          if (error) error.textContent = "Novo geslo mora imeti vsaj 8 znakov.";
+          return;
+        }
+        try {
+          await NK.api("/api/admin/password", {
+            method: "POST",
+            body: JSON.stringify({ current_password: current, new_password: next })
+          });
+          pwForm.reset();
+          if (note) note.textContent = "Geslo je bilo uspe?no posodobljeno.";
+          NK.toast("Geslo je posodobljeno.", "success");
+        } catch (err) {
+          if (error) error.textContent = err.message || "Gesla ni bilo mogo?e spremeniti.";
+        }
+      });
+    }
+
     const form = $("#stripe-form");
     if (!form) return;
 
