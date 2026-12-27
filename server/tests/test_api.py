@@ -407,6 +407,59 @@ def test_security_warnings_clean_for_realistic_production(monkeypatch):
     assert cfg.security_warnings() == []
 
 
+def test_admin_password_change(client):
+    login = client.post(
+        "/api/admin/login",
+        json={"email": "admin@test.local", "password": "12345678"},
+    )
+    assert login.status_code == 200
+
+    bad = client.post(
+        "/api/admin/password",
+        json={"current_password": "wrong", "new_password": "nove-geslo-123"},
+    )
+    assert bad.status_code == 400
+
+    same = client.post(
+        "/api/admin/password",
+        json={"current_password": "12345678", "new_password": "12345678"},
+    )
+    assert same.status_code == 400
+
+    ok = client.post(
+        "/api/admin/password",
+        json={"current_password": "12345678", "new_password": "nove-geslo-123"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["ok"] is True
+
+    client.post("/api/admin/logout")
+    old = client.post(
+        "/api/admin/login",
+        json={"email": "admin@test.local", "password": "12345678"},
+    )
+    assert old.status_code == 401
+
+    fresh = client.post(
+        "/api/admin/login",
+        json={"email": "admin@test.local", "password": "nove-geslo-123"},
+    )
+    assert fresh.status_code == 200
+
+    # restore original password so other tests that rely on fixture state are unaffected
+    restore = client.post(
+        "/api/admin/password",
+        json={"current_password": "nove-geslo-123", "new_password": "12345678"},
+    )
+    assert restore.status_code == 200
+
+
+def test_favicon_redirect(client):
+    response = client.get("/favicon.ico", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/assets/img/favicon.svg"
+
+
 def test_admin_endpoints_require_login(client):
     client.post("/api/admin/logout")
     assert client.get("/api/admin/orders").status_code == 401

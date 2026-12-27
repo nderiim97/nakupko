@@ -26,7 +26,12 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -35,7 +40,7 @@ from . import email_service, stripe_service
 from .config import BASE_DIR, settings
 from .db import SessionLocal, get_db, init_db
 from .models import Category, Coupon, Order, OrderItem, Product, utcnow
-from .schemas import LoginIn, OrderIn, OrderStatusIn, ProductIn
+from .schemas import LoginIn, OrderIn, OrderStatusIn, PasswordChangeIn, ProductIn
 from .security import (
     COOKIE_NAME,
     SESSION_MAX_AGE,
@@ -43,6 +48,7 @@ from .security import (
     client_ip,
     create_session_token,
     current_admin,
+    hash_password,
     login_allowed,
     rate_limit,
     register_failed_login,
@@ -572,6 +578,23 @@ def admin_session(admin=Depends(require_admin)) -> dict:
     return {"email": admin.email}
 
 
+@app.post("/api/admin/password")
+def admin_change_password(
+    payload: PasswordChangeIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin=Depends(require_admin),
+) -> dict:
+    _same_origin(request)
+    if not verify_password(payload.current_password, admin.password_hash):
+        raise HTTPException(status_code=400, detail="Trenutno geslo ni pravilno.")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=400, detail="Novo geslo mora biti drugačno.")
+    admin.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"ok": True}
+
+
 @app.get("/api/admin/products")
 def admin_products(db: Session = Depends(get_db), admin=Depends(require_admin)) -> dict:
     products = db.scalars(select(Product).order_by(Product.added.desc())).all()
@@ -822,6 +845,11 @@ def index_page() -> FileResponse:
 def admin_shortcut() -> FileResponse:
     """Convenience URL; the real admin UI lives at /admin.html."""
     return FileResponse(BASE_DIR / "admin.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> RedirectResponse:
+    return RedirectResponse(url="/assets/img/favicon.svg", status_code=307)
 
 
 @app.get("/{page}.html", include_in_schema=False)

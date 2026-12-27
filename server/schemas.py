@@ -52,6 +52,11 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
 class ProductIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     brand: str = Field(default="", max_length=80)

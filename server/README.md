@@ -248,6 +248,7 @@ configuration.
 | `POST` | `/api/admin/login` | – | Admin login (cookie) |
 | `POST` | `/api/admin/logout` | – | Clear session |
 | `GET` | `/api/admin/session` | admin | Current admin |
+| `POST` | `/api/admin/password` | admin | Change admin password (current + new, min 8 chars) |
 | `GET/POST` | `/api/admin/products` | admin | List / create |
 | `PUT/DELETE` | `/api/admin/products/{id}` | admin | Update / soft delete |
 | `POST` | `/api/admin/products/{id}/restore` | admin | Restore |

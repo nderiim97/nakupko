@@ -85,9 +85,8 @@ baze (ne demo podatki iz brskalnika).
 
 ### Prvi zagon
 
-- [ ] Odpri `/admin.html` in se prijavi z `ADMIN_EMAIL` / `ADMIN_PASSWORD`
-- [ ] Zamenjaj geslo skrbnika (Render → Environment → `ADMIN_PASSWORD` → redeploy,
-      nato v bazi posodobi uporabnika ali počisti `admin_users` in se prijavi znova)
+- [ ] Odpri `/admin.html` (ali `/admin`) in se prijavi z `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+- [ ] Zamenjaj geslo skrbnika (API: `POST /api/admin/password` s trenutnim in novim geslom; ali začasno prek `ADMIN_PASSWORD` + redeploy za prvi zagon)
 - [ ] Preveri, da je v meniju vidna povezava na pravne strani
 - [ ] Preveri, da se ob prvem obisku prikaže obvestilo o piškotkih
 
